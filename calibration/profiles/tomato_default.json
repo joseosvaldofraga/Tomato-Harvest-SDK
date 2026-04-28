@@ -1,0 +1,66 @@
+{
+  "_comment": "Calibration profile — Tomato Harvest SDK v1.0",
+  "_description": "Default profile for Solanum lycopersicum (trailing variety, Brazilian standard conditions).",
+  "_calibrated_by": "Fragatec",
+  "_calibration_date": "2026-04",
+
+  "variety_name": "tomate_rasteiro_br",
+  "version": "1.0",
+  "culture": "Solanum lycopersicum",
+  "region": "Brazil",
+
+  "hsv_color_ranges": [
+    {
+      "_comment": "Red band 1 — hue near 0°",
+      "h_low": 0,  "h_high": 10,
+      "s_low": 120, "s_high": 255,
+      "v_low": 50,  "v_high": 255
+    },
+    {
+      "_comment": "Red band 2 — hue near 180° (wrap-around)",
+      "h_low": 160, "h_high": 180,
+      "s_low": 120, "s_high": 255,
+      "v_low": 50,  "v_high": 255
+    }
+  ],
+
+  "morphology": {
+    "opening_kernel_size": 5,
+    "closing_kernel_size": 7,
+    "min_fruit_area_px2": 400,
+    "max_fruit_area_px2": 40000,
+    "min_circularity": 0.55
+  },
+
+  "weight_regression": {
+    "_model": "cubic polynomial: weight_kg = a*d³ + b*d² + c*d + intercept",
+    "_units": "diameter in cm, weight in kg",
+    "_r_squared": 0.96,
+    "_sample_size": 120,
+    "a":          0.0003,
+    "b":         -0.0045,
+    "c":          0.0680,
+    "intercept": -0.0900
+  },
+
+  "diameter_estimation": {
+    "_method": "contour bounding circle to cm via pixel-to-cm ratio",
+    "px_per_cm_default": 0,
+    "_note": "0 = use heuristic based on known fruit size at median distance"
+  },
+
+  "fruit_size_reference": {
+    "_description": "Typical tomato metrics for tomate rasteiro BR",
+    "diameter_min_cm":  4.0,
+    "diameter_mean_cm": 7.0,
+    "diameter_max_cm": 10.0,
+    "weight_min_kg":   0.08,
+    "weight_mean_kg":  0.15,
+    "weight_max_kg":   0.30
+  },
+
+  "projection": {
+    "confidence_interval_sigma": 1.96,
+    "_note": "95% confidence interval using normal approximation"
+  }
+}

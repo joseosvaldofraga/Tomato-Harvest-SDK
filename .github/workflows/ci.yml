@@ -1,0 +1,91 @@
+name: CI — Build and Test
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    name: Ubuntu x86_64 — GCC / Debug
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y \
+            build-essential \
+            cmake \
+            libgtest-dev \
+            libopencv-dev \
+            valgrind
+
+      - name: Configure (Debug)
+        run: |
+          mkdir -p build
+          cmake -S . -B build \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DBUILD_TESTS=ON \
+            -DBUILD_BENCHMARKS=OFF \
+            -DBUILD_PYTHON_BINDINGS=OFF \
+            -DBUILD_EXAMPLES=ON
+
+      - name: Build
+        run: cmake --build build --parallel $(nproc)
+
+      - name: Run unit tests
+        working-directory: build
+        run: ctest --output-on-failure --timeout 60
+
+      - name: Configure (Release)
+        run: |
+          cmake -S . -B build_release \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_TESTS=ON \
+            -DBUILD_BENCHMARKS=OFF \
+            -DBUILD_PYTHON_BINDINGS=OFF \
+            -DBUILD_EXAMPLES=ON
+
+      - name: Build Release
+        run: cmake --build build_release --parallel $(nproc)
+
+      - name: Run tests (Release)
+        working-directory: build_release
+        run: ctest --output-on-failure --timeout 60
+
+  valgrind-check:
+    name: Valgrind Memory Check
+    runs-on: ubuntu-22.04
+    needs: build-and-test
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y \
+            build-essential cmake libgtest-dev libopencv-dev valgrind
+
+      - name: Build Debug with Valgrind target
+        run: |
+          mkdir -p build_valgrind
+          cmake -S . -B build_valgrind \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DBUILD_TESTS=ON
+          cmake --build build_valgrind --parallel $(nproc)
+
+      - name: Run Valgrind on unit tests
+        run: |
+          valgrind \
+            --leak-check=full \
+            --error-exitcode=1 \
+            --track-origins=yes \
+            --show-leak-kinds=all \
+            ./build_valgrind/tests/harvest_unit_tests
