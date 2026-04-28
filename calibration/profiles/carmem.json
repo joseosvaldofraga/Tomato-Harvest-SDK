@@ -1,0 +1,7 @@
+{
+    "variety_name": "carmem_longavida",
+    "description": "Tomate redondo clássico. Calibrado para peso médio de 240g a 7.2cm de diâmetro.",
+    "morphology": { "min_fruit_area_px2": 500, "max_fruit_area_px2": 60000, "min_circularity": 0.65 },
+    "diameter_estimation": { "px_per_cm_default": 0.0, "auto_calibrate_on_median": true, "expected_median_diameter_cm": 7.2 },
+    "weight_regression": { "a": 0.00063, "b": 0.0, "c": 0.0, "intercept": 0.0 }
+}

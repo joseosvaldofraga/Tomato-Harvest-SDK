@@ -19,6 +19,10 @@
 #include <vector>
 #include <algorithm>
 
+#include "calibration_loader.hpp"
+#include "weight_estimator.hpp"
+#include "harvest_projector.hpp"
+
 #if HARVEST_OPENCV_AVAILABLE
 #include "image_preprocessor.hpp"
 #include "fruit_segmentor.hpp"
@@ -82,32 +86,7 @@ static HarvestEstimate make_empty_estimate() noexcept
     return HarvestEstimate{};
 }
 
-// ─── Default calibration profile (tomato BR) ──────────────────────────────────
-
-static harvest::CalibrationProfile default_tomato_profile() noexcept
-{
-    harvest::CalibrationProfile p;
-    p.variety_name = "tomate_rasteiro_br";
-    p.version      = "1.0";
-
-    // Red tomato — HSV range 1 (H near 0°)
-    p.hsv_ranges[0] = {0, 10, 120, 255, 50, 255};
-    // Red tomato — HSV range 2 (H near 180°, wrap-around)
-    p.hsv_ranges[1] = {160, 180, 120, 255, 50, 255};
-
-    // Weight regression: weight_kg = a*d³ + b*d² + c*d + intercept
-    // Coefficients calibrated for tomate rasteiro BR (Fragatec, 2026)
-    p.weight_model.a         =  0.0003f;
-    p.weight_model.b         = -0.0045f;
-    p.weight_model.c         =  0.0680f;
-    p.weight_model.intercept = -0.0900f;
-
-    p.px_per_cm           = 0.0f;      // 0 = use heuristic per image
-    p.min_fruit_area_px2  = 400.0f;    // ~20×20 px minimum blob
-    p.max_fruit_area_px2  = 40000.0f;  // ~200×200 px maximum blob
-
-    return p;
-}
+// Default calibration logic is now handled by CalibrationLoader
 
 // ─── Lifecycle ────────────────────────────────────────────────────────────────
 
@@ -127,17 +106,17 @@ HarvestSDK* harvest_sdk_create(HarvestConfig config)
     state.use_gpu = (config.use_gpu != 0);
 
     // Load calibration profile
-    if (config.calibration_file == nullptr) {
-        state.profile = default_tomato_profile();
-    } else {
-        // Phase 3: load from JSON file. For now, use default and warn.
-        std::fprintf(stderr,
-            "[harvest_sdk] WARNING: calibration_file loading not yet implemented "
-            "(Phase 3). Using default tomato BR profile.\n");
-        state.profile = default_tomato_profile();
+    try {
+        if (config.calibration_file == nullptr || std::strlen(config.calibration_file) == 0) {
+            state.profile = harvest::CalibrationLoader::getDefaultProfile();
+        } else {
+            state.profile = harvest::CalibrationLoader::loadFromFile(config.calibration_file);
+        }
+        state.clearError();
+    } catch (const std::exception& e) {
+        state.profile = harvest::CalibrationLoader::getDefaultProfile();
+        state.setError(HARVEST_ERR_FILE_NOT_FOUND, e.what());
     }
-
-    state.clearError();
 
     auto* sdk = new (std::nothrow) HarvestSDK(std::move(state));
     return sdk;
@@ -190,6 +169,9 @@ ImageResult harvest_sdk_analyze(
         harvest::FruitDetector detector(sdk->state->profile);
         std::vector<harvest::DetectedFruit> fruits = detector.detect(mask, scale_factor);
 
+        harvest::WeightEstimator estimator(sdk->state->profile);
+        estimator.estimate(fruits);
+
         // Compute coverage percent
         int fruit_pixels = cv::countNonZero(mask);
         float coverage = 0.0f;
@@ -200,18 +182,21 @@ ImageResult harvest_sdk_analyze(
         ImageResult result{};
         result.fruit_count = static_cast<int>(fruits.size());
         
-        // For Phase 2, estimated weight and physical diameter are not calculated.
-        // We accumulate confidence and compute an average.
-        float total_conf = 0.0f;
+        float total_conf   = 0.0f;
+        float total_weight = 0.0f;
+        float total_diam   = 0.0f;
+
         for (const auto& f : fruits) {
-            total_conf += f.confidence;
+            total_conf   += f.confidence;
+            total_weight += f.weight_kg;
+            total_diam   += f.diameter_cm;
         }
         
-        result.estimated_weight_kg = 0.0f;   // Phase 3
-        result.avg_fruit_diameter_cm = 0.0f; // Phase 3
-        result.coverage_percent = coverage;
-        result.confidence = fruits.empty() ? 0.0f : (total_conf / fruits.size());
-        result.error_code = HARVEST_OK;
+        result.estimated_weight_kg   = total_weight;
+        result.avg_fruit_diameter_cm = fruits.empty() ? 0.0f : (total_diam / fruits.size());
+        result.coverage_percent      = coverage;
+        result.confidence            = fruits.empty() ? 0.0f : (total_conf / fruits.size());
+        result.error_code            = HARVEST_OK;
 
         sdk->state->clearError();
         return result;
@@ -298,58 +283,17 @@ HarvestEstimate harvest_sdk_project(
         return make_empty_estimate();
     }
 
-    const float threshold = sdk->state->confidence_threshold;
-
-    // Collect valid samples
-    std::vector<float> densities;  // kg/m² per sample
-    densities.reserve(static_cast<std::size_t>(sample_count));
-
-    int rejected = 0;
-    for (int i = 0; i < sample_count; ++i) {
-        const ImageResult& s = samples[i];
-        if (s.error_code != HARVEST_OK || s.confidence < threshold) {
-            ++rejected;
-            continue;
-        }
-        // Phase 2+: each sample covers a real area (derived from image FOV +
-        // distance). For now we use weight_kg directly as a proxy density.
-        densities.push_back(s.estimated_weight_kg);
-    }
-
-    if (densities.empty()) {
+    harvest::HarvestProjector projector(sdk->state->confidence_threshold);
+    HarvestEstimate est = projector.project(samples, sample_count, area_m2);
+    
+    // HarvestProjector sets samples_rejected properly
+    if (est.samples_used == 0) {
         sdk->state->setError(HARVEST_ERR_NO_SAMPLES,
                              "All samples were rejected (confidence below threshold)");
-        HarvestEstimate est = make_empty_estimate();
-        est.samples_rejected = rejected;
-        return est;
+    } else {
+        sdk->state->clearError();
     }
-
-    // Mean density and standard deviation
-    const float n    = static_cast<float>(densities.size());
-    const float mean = std::accumulate(densities.begin(), densities.end(), 0.0f) / n;
-
-    float variance = 0.0f;
-    for (float d : densities) {
-        float diff = d - mean;
-        variance += diff * diff;
-    }
-    variance = (n > 1.0f) ? (variance / (n - 1.0f)) : 0.0f;
-    const float stddev = std::sqrt(variance);
-
-    // 95% confidence interval using normal approximation
-    const float sem    = (n > 0.0f) ? (stddev / std::sqrt(n)) : 0.0f;
-    const float margin = harvest::kConfidenceIntervalSigma * sem;
-
-    HarvestEstimate est{};
-    est.total_weight_kg   = mean * area_m2;
-    est.weight_per_m2     = mean;
-    est.weight_min_kg     = std::max(0.0f, (mean - margin) * area_m2);
-    est.weight_max_kg     = (mean + margin) * area_m2;
-    est.confidence        = (n >= 3.0f) ? 0.80f : 0.50f;  // Phase 3: compute properly
-    est.samples_used      = static_cast<int>(densities.size());
-    est.samples_rejected  = rejected;
-
-    sdk->state->clearError();
+    
     return est;
 }
 

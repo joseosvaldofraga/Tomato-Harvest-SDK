@@ -1,0 +1,7 @@
+{
+    "variety_name": "italiano_saladete",
+    "description": "Tomate alongado, polpa firme. Calibrado para peso médio de 150g a 5cm de largura.",
+    "morphology": { "min_fruit_area_px2": 300, "max_fruit_area_px2": 40000, "min_circularity": 0.40 },
+    "diameter_estimation": { "px_per_cm_default": 0.0, "auto_calibrate_on_median": true, "expected_median_diameter_cm": 5.0 },
+    "weight_regression": { "a": 0.0012, "b": 0.0, "c": 0.0, "intercept": 0.0 }
+}

@@ -171,8 +171,13 @@ struct CalibrationProfile {
     /** Pixels-per-cm ratio at the calibration distance. 0 = use heuristic. */
     float                    px_per_cm       = 0.0f;
 
-    float                    min_fruit_area_px2 = 400.0f;  /**< Noise filter */
-    float                    max_fruit_area_px2 = 40000.0f;
+    float                    min_fruit_area_px2      = 400.0f;
+    float                    max_fruit_area_px2      = 40000.0f;
+    float                    min_circularity         = 0.55f;
+
+    /** Heuristics for pixels-to-cm conversion. */
+    float                    expected_median_diameter_cm = 7.0f;
+    bool                     auto_calibrate_on_median    = true;
 };
 
 // ─── Internal SDK state ───────────────────────────────────────────────────────

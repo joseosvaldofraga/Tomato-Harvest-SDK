@@ -1,0 +1,7 @@
+{
+    "variety_name": "debora_santacruz",
+    "description": "Tomate para salada, levemente oblongo. Calibrado para peso médio de 160g a 5.0cm.",
+    "morphology": { "min_fruit_area_px2": 400, "max_fruit_area_px2": 45000, "min_circularity": 0.50 },
+    "diameter_estimation": { "px_per_cm_default": 0.0, "auto_calibrate_on_median": true, "expected_median_diameter_cm": 5.0 },
+    "weight_regression": { "a": 0.00128, "b": 0.0, "c": 0.0, "intercept": 0.0 }
+}

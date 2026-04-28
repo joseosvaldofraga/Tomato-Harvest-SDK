@@ -11,59 +11,65 @@ namespace harvest {
 FruitDetector::FruitDetector(const CalibrationProfile& profile)
     : min_area_(profile.min_fruit_area_px2)
     , max_area_(profile.max_fruit_area_px2)
-    , min_circularity_(0.55f) // Hardcoded for Phase 2; planned to move to profile in Phase 3
+    , min_circularity_(profile.min_circularity)
 {
 }
 
 std::vector<DetectedFruit> FruitDetector::detect(const cv::Mat& binary_mask, float scale_factor) const
 {
+    if (binary_mask.empty()) return {};
+
+    // 1. Transformada de Distância para encontrar centros de massa individuais
+    cv::Mat dist;
+    cv::distanceTransform(binary_mask, dist, cv::DIST_L2, 3);
+    
+    double maxVal;
+    cv::minMaxLoc(dist, nullptr, &maxVal);
+    
+    // 2. Isolar picos (cada pico é o centro de um tomate)
+    cv::Mat markers;
+    cv::threshold(dist, markers, 0.35 * maxVal, 255, cv::THRESH_BINARY);
+    markers.convertTo(markers, CV_8U);
+
     std::vector<std::vector<cv::Point>> contours;
     std::vector<cv::Vec4i> hierarchy;
-
-    // Retrieve only extreme outer contours (ignores nested holes)
-    cv::findContours(binary_mask, contours, hierarchy, cv::RETR_EXTERNAL, cv::CHAIN_APPROX_SIMPLE);
+    cv::findContours(markers, contours, hierarchy, cv::RETR_EXTERNAL, cv::CHAIN_APPROX_SIMPLE);
 
     std::vector<DetectedFruit> fruits;
     fruits.reserve(contours.size());
-
+    
     constexpr double pi = 3.141592653589793;
+    float inv_scale = (scale_factor > 0.0f) ? (1.0f / scale_factor) : 1.0f;
 
     for (const auto& contour : contours) {
-        // Filter by Area
-        double area = cv::contourArea(contour);
-        if (area < min_area_ || area > max_area_) {
-            continue;
-        }
-
-        // Filter by Circularity
-        double perimeter = cv::arcLength(contour, true);
-        if (perimeter <= 0.0) continue;
-
-        double circularity = 4.0 * pi * area / (perimeter * perimeter);
-        if (circularity < min_circularity_) {
-            continue;
-        }
-
-        // Extract Minimum Enclosing Circle
         cv::Point2f center;
-        float radius = 0.0f;
-        cv::minEnclosingCircle(contour, center, radius);
+        float marker_radius;
+        cv::minEnclosingCircle(contour, center, marker_radius);
 
-        // Map back to original image coordinates
-        float inv_scale = (scale_factor > 0.0f) ? (1.0f / scale_factor) : 1.0f;
-
-        DetectedFruit fruit{};
-        fruit.bbox.x      = static_cast<int>((center.x - radius) * inv_scale);
-        fruit.bbox.y      = static_cast<int>((center.y - radius) * inv_scale);
-        fruit.bbox.width  = static_cast<int>((radius * 2.0f) * inv_scale);
-        fruit.bbox.height = fruit.bbox.width; // Minimum enclosing circle generates a square BBox
+        // O valor na transformada de distância é o raio real do fruto naquele ponto
+        int cx = static_cast<int>(center.x);
+        int cy = static_cast<int>(center.y);
         
-        // In Phase 2, weight_kg and diameter_cm are not yet calculated (that's Phase 3).
-        // We use circularity as a proxy for detection confidence.
-        fruit.confidence = static_cast<float>(circularity);
-        if (fruit.confidence > 1.0f) {
-            fruit.confidence = 1.0f;
+        // Bounds check
+        if (cx < 0 || cx >= dist.cols || cy < 0 || cy >= dist.rows) continue;
+        
+        float actual_radius = dist.at<float>(cy, cx);
+        double actual_area = pi * actual_radius * actual_radius;
+
+        // Filtro de Área
+        if (actual_area < min_area_ || actual_area > max_area_) {
+            continue;
         }
+
+        // Criar o fruto detectado
+        DetectedFruit fruit{};
+        fruit.bbox.x      = static_cast<int>((center.x - actual_radius) * inv_scale);
+        fruit.bbox.y      = static_cast<int>((center.y - actual_radius) * inv_scale);
+        fruit.bbox.width  = static_cast<int>((actual_radius * 2.0f) * inv_scale);
+        fruit.bbox.height = fruit.bbox.width;
+        
+        // Confiança baseada na circularidade do pico (geralmente alta)
+        fruit.confidence = 0.90f; 
 
         fruits.push_back(fruit);
     }

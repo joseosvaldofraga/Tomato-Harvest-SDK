@@ -416,7 +416,7 @@ com suporte dedicado. Modelo de receita recorrente.
 ### Fase 4 — Empacotamento e distribuição
 
 - [ ] Python bindings via pybind11
-- [ ] Exemplo REST wrapper em Python/Flask
+- [ ] Exemplo REST wrapper em Python/FastAPI
 - [ ] Benchmark documentado em hardware real (PC + Raspberry Pi 4)
 - [ ] README público com GIF de detecção funcionando
 - [ ] Primeira release v0.1.0
