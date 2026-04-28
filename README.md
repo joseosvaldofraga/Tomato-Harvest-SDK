@@ -1,8 +1,8 @@
-# 🍅 Tomato Harvest SDK
+# 🍅🍊 Agricultural Harvest SDK
 
-**Standalone C++ engine for high-performance tomato volume and weight estimation.**
+**Multi-fruit high-performance engine for tomato and orange volume and weight estimation.**
 
-O **Tomato Harvest SDK** é um motor de visão computacional de baixa latência projetado para rodar em dispositivos de borda (Edge Computing) e servidores robustos. Ele utiliza algoritmos de geometria analítica e segmentação de cor para detectar tomates em penca, estimar o peso individual de cada fruto e projetar a safra total de uma fazenda.
+O **Agricultural Harvest SDK** é um motor de visão computacional de baixa latência projetado para rodar em dispositivos de borda (Edge Computing). Originalmente focado em tomates, o SDK agora suporta múltiplas culturas através de perfis dinâmicos de calibração JSON, permitindo a detecção de laranjas e outras frutas esféricas com ajustes mínimos.
 
 ---
 
@@ -85,10 +85,9 @@ Rodado em hardware padrão (CPU):
 ## 🇧🇷 Variedades Suportadas
 
 O SDK aceita perfis JSON customizáveis. Atualmente suporta nativamente:
-- **Italiano (Saladete)**
-- **Carmem (Longa Vida)**
-- **Débora (Santa Cruz)**
-- **Cereja (Cherry)**
+- **Tomate:** Italiano, Carmem, Débora e Cereja.
+- **Laranja:** Pera Rio (Laranja Lima/Pera).
+- **Custom:** Fácil adaptação para Limão e Maçã via JSON.
 
 ---
 

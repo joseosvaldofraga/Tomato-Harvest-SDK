@@ -1,0 +1,32 @@
+{
+    "variety_name": "orange_pera_br",
+    "description": "Brazilian Pera Orange. Calibrated for 180g weight at 7.0cm diameter.",
+    "hsv_color_ranges": [
+        {
+            "h_low": 10, "h_high": 25,
+            "s_low": 100, "s_high": 255,
+            "v_low": 50, "v_high": 255
+        },
+        {
+            "h_low": 11, "h_high": 24,
+            "s_low": 120, "s_high": 255,
+            "v_low": 60, "v_high": 255
+        }
+    ],
+    "morphology": {
+        "min_fruit_area_px2": 600,
+        "max_fruit_area_px2": 80000,
+        "min_circularity": 0.75
+    },
+    "diameter_estimation": {
+        "px_per_cm_default": 0.0,
+        "auto_calibrate_on_median": true,
+        "expected_median_diameter_cm": 7.0
+    },
+    "weight_regression": {
+        "a": 0.00052,
+        "b": 0.0,
+        "c": 0.0,
+        "intercept": 0.0
+    }
+}
