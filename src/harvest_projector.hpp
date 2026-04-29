@@ -5,6 +5,8 @@
 #pragma once
 
 #include "harvest_sdk.h"
+#include <vector>
+#include "internal_types.hpp"
 
 namespace harvest {
 
@@ -22,6 +24,12 @@ public:
      * @return        Aggregated HarvestEstimate
      */
     HarvestEstimate project(const ImageResult* samples, int count, float area_m2) const;
+ 
+    /**
+     * Estimates total weight in a crate based on packing density of top-view fruits.
+     */
+    float estimate_crate_weight(const std::vector<DetectedFruit>& top_fruits, 
+                               const CrateInfo& crate) const;
 
 private:
     float threshold_;

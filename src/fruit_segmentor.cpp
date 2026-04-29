@@ -14,35 +14,27 @@ FruitSegmentor::FruitSegmentor(const CalibrationProfile& profile)
 
 cv::Mat FruitSegmentor::segment(const cv::Mat& hsv_image) const
 {
-    cv::Mat mask1, mask2, final_mask;
+    cv::Mat combined_mask = cv::Mat::zeros(hsv_image.size(), CV_8UC1);
 
-    // Band 1: Hue near 0 (e.g. 0-10)
-    const auto& r1 = ranges_[0];
-    cv::inRange(hsv_image,
-                cv::Scalar(r1.h_low, r1.s_low, r1.v_low),
-                cv::Scalar(r1.h_high, r1.s_high, r1.v_high),
-                mask1);
-
-    // Band 2: Hue near 180 (e.g. 160-180)
-    const auto& r2 = ranges_[1];
-    cv::inRange(hsv_image,
-                cv::Scalar(r2.h_low, r2.s_low, r2.v_low),
-                cv::Scalar(r2.h_high, r2.s_high, r2.v_high),
-                mask2);
-
-    // Combine masks (union)
-    cv::bitwise_or(mask1, mask2, final_mask);
+    for (const auto& range : ranges_) {
+        cv::Mat range_mask;
+        cv::inRange(hsv_image,
+                    cv::Scalar(range.h_low, range.s_low, range.v_low),
+                    cv::Scalar(range.h_high, range.s_high, range.v_high),
+                    range_mask);
+        cv::bitwise_or(combined_mask, range_mask, combined_mask);
+    }
 
     // Morphological operations to clean up the mask
     // Opening (erode -> dilate): removes small noise blobs
     cv::Mat kernel_open = cv::getStructuringElement(cv::MORPH_ELLIPSE, cv::Size(5, 5));
-    cv::morphologyEx(final_mask, final_mask, cv::MORPH_OPEN, kernel_open);
+    cv::morphologyEx(combined_mask, combined_mask, cv::MORPH_OPEN, kernel_open);
 
     // Closing (dilate -> erode): fills small holes inside valid blobs
     cv::Mat kernel_close = cv::getStructuringElement(cv::MORPH_ELLIPSE, cv::Size(7, 7));
-    cv::morphologyEx(final_mask, final_mask, cv::MORPH_CLOSE, kernel_close);
+    cv::morphologyEx(combined_mask, combined_mask, cv::MORPH_CLOSE, kernel_close);
 
-    return final_mask;
+    return combined_mask;
 }
 
 } // namespace harvest

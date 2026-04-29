@@ -69,4 +69,41 @@ HarvestEstimate HarvestProjector::project(const ImageResult* samples, int count,
     return est;
 }
 
+float HarvestProjector::estimate_crate_weight(const std::vector<DetectedFruit>& top_fruits, 
+                                            const CrateInfo& crate) const {
+    if (top_fruits.empty() || crate.volume_liters <= 0) return 0.0f;
+    
+    float avg_weight = 0;
+    float avg_diameter = 0;
+    int count = 0;
+    for (const auto& f : top_fruits) {
+        if (f.confidence >= threshold_) {
+            avg_weight += f.weight_kg;
+            avg_diameter += f.diameter_cm;
+            count++;
+        }
+    }
+    
+    if (count == 0) return 0.0f;
+    avg_weight /= count;
+    avg_diameter /= count;
+    
+    // Safety check for diameter
+    if (avg_diameter <= 1.5f) avg_diameter = 7.0f; 
+
+    // Packing factor for tomatoes in crates (standard is ~62% fruit, ~38% air)
+    float packing_factor = 0.62f; 
+    
+    // Calculate volume of a single fruit (cm3)
+    float fruit_vol_cm3 = (3.14159f / 6.0f) * std::pow(avg_diameter, 3);
+    
+    // Crate usable volume (cm3)
+    float crate_vol_cm3 = crate.volume_liters * 1000.0f;
+    
+    // Estimated number of fruits in the entire crate
+    int estimated_total_count = static_cast<int>((crate_vol_cm3 * packing_factor) / fruit_vol_cm3);
+    
+    return estimated_total_count * avg_weight;
+}
+
 } // namespace harvest

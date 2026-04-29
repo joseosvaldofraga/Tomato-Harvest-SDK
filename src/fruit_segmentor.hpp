@@ -24,7 +24,7 @@ public:
     cv::Mat segment(const cv::Mat& hsv_image) const;
 
 private:
-    std::array<HsvRange, 2> ranges_;
+    std::vector<HsvRange> ranges_;
 };
 
 } // namespace harvest

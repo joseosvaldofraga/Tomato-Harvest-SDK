@@ -127,10 +127,15 @@ struct BoundingBox {
     int area() const noexcept { return width * height; }
 };
 
+struct CrateInfo {
+    float length_cm = 0.0f;
+    float width_cm  = 0.0f;
+    float height_cm = 0.0f;
+    float volume_liters = 0.0f;
+};
+
 /**
  * DetectedFruit — represents a single fruit found in one image.
- *
- * Produced by FruitDetector and consumed by WeightEstimator.
  */
 struct DetectedFruit {
     BoundingBox bbox;
@@ -163,8 +168,8 @@ struct CalibrationProfile {
     std::string              variety_name;        /**< e.g. "tomate_rasteiro_br" */
     std::string              version;             /**< profile schema version */
 
-    /** Two HSV ranges (red wraps around 0°, so two ranges are needed). */
-    std::array<HsvRange, 2>  hsv_ranges;
+    /** Color bands for segmentation (Red, Green, Yellow, etc.). */
+    std::vector<HsvRange>    hsv_ranges;
 
     WeightRegressionCoeffs   weight_model;
 

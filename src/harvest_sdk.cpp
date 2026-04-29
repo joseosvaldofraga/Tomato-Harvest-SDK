@@ -133,6 +133,13 @@ void harvest_sdk_reset(HarvestSDK* sdk)
     sdk->state->clearError();
 }
 
+void harvest_sdk_set_scale_from_object(HarvestSDK* sdk, float object_px, float object_cm)
+{
+    if (!sdk || !sdk->state || object_px <= 0 || object_cm <= 0) return;
+    sdk->state->profile.px_per_cm = object_px / object_cm;
+    sdk->state->profile.auto_calibrate_on_median = false;
+}
+
 // ─── Analysis ─────────────────────────────────────────────────────────────────
 
 ImageResult harvest_sdk_analyze(

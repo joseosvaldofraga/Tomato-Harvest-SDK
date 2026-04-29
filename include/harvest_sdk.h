@@ -121,6 +121,15 @@ void harvest_sdk_destroy(HarvestSDK* sdk);
  * The SDK can be reused for a new analysis session without re-creating it.
  */
 void harvest_sdk_reset(HarvestSDK* sdk);
+ 
+/**
+ * harvest_sdk_set_scale_from_object — overrides auto-calibration using a known dimension.
+ * 
+ * @param sdk        Valid HarvestSDK handle.
+ * @param object_px  Size of the object in pixels (e.g. width of the crate in the image).
+ * @param object_cm  Real size of the object in cm (e.g. 56.0 for a standard crate).
+ */
+void harvest_sdk_set_scale_from_object(HarvestSDK* sdk, float object_px, float object_cm);
 
 /* ─── Analysis ────────────────────────────────────────────────────────────── */
 

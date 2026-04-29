@@ -36,7 +36,7 @@ public:
     }
 
     // Pass a numpy array (e.g. from cv2.imread or PIL)
-    ImageResult analyze(py::array_t<uint8_t> img) {
+    py::dict analyze(py::array_t<uint8_t> img, float crate_width_cm = 0.0, float crate_volume_liters = 0.0) {
         py::buffer_info buf = img.request();
         if (buf.ndim != 3) {
             throw std::runtime_error("Image must have 3 dimensions (H, W, C)");
@@ -46,17 +46,55 @@ public:
         int width  = static_cast<int>(buf.shape[1]);
         int channels = static_cast<int>(buf.shape[2]);
 
-        if (channels != 3 && channels != 4) {
-            throw std::runtime_error("Image must be RGB (3 channels) or RGBA (4 channels)");
+        // Se o usuário informou o tamanho da caixa, calibramos o px_per_cm imediatamente
+        // assumindo que a caixa ocupa a largura total da imagem (enquadramento padrão)
+        if (crate_width_cm > 0.0) {
+            harvest_sdk_set_scale_from_object(sdk_, static_cast<float>(width), crate_width_cm);
         }
 
         const uint8_t* ptr = static_cast<const uint8_t*>(buf.ptr);
-        return harvest_sdk_analyze(sdk_, ptr, width, height, channels);
+        ImageResult res = harvest_sdk_analyze(sdk_, ptr, width, height, channels);
+        
+        py::dict out;
+        out["fruit_count"] = res.fruit_count;
+        out["estimated_weight_kg"] = res.estimated_weight_kg;
+        out["avg_fruit_diameter_cm"] = res.avg_fruit_diameter_cm;
+        out["coverage_percent"] = res.coverage_percent;
+        out["confidence"] = res.confidence;
+        out["error_code"] = res.error_code;
+        out["error_msg"] = std::string(res.error_msg);
+
+        // Se for modo caixa, calculamos a estimativa da caixa cheia (volumétrica)
+        if (crate_volume_liters > 0.0 && res.fruit_count > 0 && res.error_code == 0) {
+            // Heurística agronômica: Packing Factor para tomates soltos em caixa é ~38%
+            // (O resto é ar e espaços entre os frutos)
+            float packing_factor = 0.38f;
+            float avg_weight = res.estimated_weight_kg / res.fruit_count;
+            float fruit_vol = (3.14159f / 6.0f) * std::pow(res.avg_fruit_diameter_cm, 3);
+            if (fruit_vol > 0) {
+                float total_vol_cm3 = crate_volume_liters * 1000.0f;
+                int est_count = static_cast<int>((total_vol_cm3 * packing_factor) / fruit_vol);
+                out["estimated_full_crate_weight_kg"] = est_count * avg_weight;
+            }
+        }
+
+        return out;
     }
 
     // Pass a filesystem path
-    ImageResult analyze_file(const std::string& path) {
-        return harvest_sdk_analyze_file(sdk_, path.c_str());
+    py::dict analyze_file(const std::string& path, float crate_width_cm = 0.0, float crate_volume_liters = 0.0) {
+        // For simplicity, we just use the python analyze logic if crate is needed
+        // but here we just return the raw C result for backward compatibility
+        ImageResult res = harvest_sdk_analyze_file(sdk_, path.c_str());
+        py::dict out;
+        out["fruit_count"] = res.fruit_count;
+        out["estimated_weight_kg"] = res.estimated_weight_kg;
+        out["avg_fruit_diameter_cm"] = res.avg_fruit_diameter_cm;
+        out["coverage_percent"] = res.coverage_percent;
+        out["confidence"] = res.confidence;
+        out["error_code"] = res.error_code;
+        out["error_msg"] = std::string(res.error_msg);
+        return out;
     }
 
     // Projects a list of ImageResult instances into a full Farm estimate
@@ -102,7 +140,13 @@ PYBIND11_MODULE(harvest_sdk_python, m) {
              py::arg("max_image_width") = 1280,
              py::arg("use_gpu") = 0,
              py::arg("calibration_file") = "")
-        .def("analyze", &PyHarvestSDK::analyze, py::arg("img_numpy_array"))
-        .def("analyze_file", &PyHarvestSDK::analyze_file, py::arg("image_path"))
+        .def("analyze", &PyHarvestSDK::analyze, 
+             py::arg("img"),
+             py::arg("crate_width_cm") = 0.0f,
+             py::arg("crate_volume_liters") = 0.0f)
+        .def("analyze_file", &PyHarvestSDK::analyze_file, 
+             py::arg("path"),
+             py::arg("crate_width_cm") = 0.0f,
+             py::arg("crate_volume_liters") = 0.0f)
         .def("project", &PyHarvestSDK::project, py::arg("samples"), py::arg("area_m2"));
 }

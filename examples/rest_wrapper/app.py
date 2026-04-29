@@ -50,11 +50,19 @@ def get_sdk(variety: str):
     return sdk_instances[variety]
 
 @app.post("/api/v1/analyze", summary="Analyze an image of tomatoes")
-async def analyze_image(variety: str = "carmem", file: UploadFile = File(...)):
+async def analyze_image(variety: str = "carmem", crate_type: str = "none", file: UploadFile = File(...)):
     """
-    Receives an image and a variety name (italiano, carmem, debora, cherry_tomato).
+    Receives an image and a variety name.
+    crate_type: none, standard_56x36 (Caixa Hortifrúti 56x36x31)
     """
     current_sdk = get_sdk(variety)
+    
+    # Mapeamento de caixas padrão
+    crate_width = 0.0
+    crate_vol = 0.0
+    if crate_type == "standard_56x36":
+        crate_width = 56.0
+        crate_vol = 49.0 # Volume útil em litros
     
     try:
         contents = await file.read()
@@ -65,21 +73,21 @@ async def analyze_image(variety: str = "carmem", file: UploadFile = File(...)):
             raise HTTPException(status_code=400, detail="Invalid image file")
 
         img_rgb = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB)
-        result = current_sdk.analyze(img_rgb)
+        
+        # Agora o analyze aceita parâmetros de caixa
+        result = current_sdk.analyze(img_rgb, crate_width, crate_vol)
 
-        if result.error_code != harvest_sdk_python.HARVEST_OK:
-            raise HTTPException(status_code=500, detail=f"SDK Error: {result.error_msg}")
+        if result["error_code"] != 0:
+            raise HTTPException(status_code=500, detail=f"SDK Error: {result['error_msg']}")
 
-        # Return standard JSON response
+        # Arredondamentos para o JSON ficar limpo
+        for key in result:
+            if isinstance(result[key], float):
+                result[key] = round(result[key], 3)
+
         return JSONResponse(content={
             "status": "success",
-            "data": {
-                "fruit_count": result.fruit_count,
-                "estimated_weight_kg": round(result.estimated_weight_kg, 3),
-                "avg_fruit_diameter_cm": round(result.avg_fruit_diameter_cm, 2),
-                "coverage_percent": round(result.coverage_percent, 2),
-                "confidence": round(result.confidence, 3)
-            }
+            "data": result
         })
 
     except Exception as e:

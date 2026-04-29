@@ -16,9 +16,9 @@ CalibrationProfile CalibrationLoader::getDefaultProfile() noexcept
     p.version      = "1.0";
 
     // Red tomato — HSV range 1 (H near 0°)
-    p.hsv_ranges[0] = {0, 10, 120, 255, 50, 255};
+    p.hsv_ranges.push_back({0, 10, 120, 255, 50, 255});
     // Red tomato — HSV range 2 (H near 180°, wrap-around)
-    p.hsv_ranges[1] = {160, 180, 120, 255, 50, 255};
+    p.hsv_ranges.push_back({160, 180, 120, 255, 50, 255});
 
     // Cubic polynomial coefficients
     p.weight_model.a         =  0.0003f;
@@ -54,17 +54,16 @@ CalibrationProfile CalibrationLoader::loadFromFile(const std::string& path)
     if (j.contains("version"))      p.version = j["version"];
 
     if (j.contains("hsv_color_ranges") && j["hsv_color_ranges"].is_array()) {
-        const auto& ranges = j["hsv_color_ranges"];
-        if (ranges.size() >= 2) {
-            for (int i = 0; i < 2; ++i) {
-                const auto& r = ranges[i];
-                p.hsv_ranges[i].h_low  = r.value("h_low",  p.hsv_ranges[i].h_low);
-                p.hsv_ranges[i].h_high = r.value("h_high", p.hsv_ranges[i].h_high);
-                p.hsv_ranges[i].s_low  = r.value("s_low",  p.hsv_ranges[i].s_low);
-                p.hsv_ranges[i].s_high = r.value("s_high", p.hsv_ranges[i].s_high);
-                p.hsv_ranges[i].v_low  = r.value("v_low",  p.hsv_ranges[i].v_low);
-                p.hsv_ranges[i].v_high = r.value("v_high", p.hsv_ranges[i].v_high);
-            }
+        p.hsv_ranges.clear();
+        for (const auto& r : j["hsv_color_ranges"]) {
+            HsvRange range;
+            range.h_low  = r.value("h_low",  0);
+            range.h_high = r.value("h_high", 180);
+            range.s_low  = r.value("s_low",  0);
+            range.s_high = r.value("s_high", 255);
+            range.v_low  = r.value("v_low",  0);
+            range.v_high = r.value("v_high", 255);
+            p.hsv_ranges.push_back(range);
         }
     }
 
