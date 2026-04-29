@@ -1,95 +1,61 @@
-# 🍅🍊 Agricultural Harvest SDK
+# 🚜 Agricultural Harvest SDK (Professional Edition)
 
-**Multi-fruit high-performance engine for tomato and orange volume and weight estimation.**
+**O motor de visão computacional definitivo para a agricultura de precisão brasileira.**
 
-O **Agricultural Harvest SDK** é um motor de visão computacional de baixa latência projetado para rodar em dispositivos de borda (Edge Computing). Originalmente focado em tomates, o SDK agora suporta múltiplas culturas através de perfis dinâmicos de calibração JSON, permitindo a detecção de laranjas e outras frutas esféricas com ajustes mínimos.
-
----
-
-## 🚀 Principais Diferenciais
-
-- **Ultra-Performance:** Core escrito em C++17 com OpenCV nativo. Capaz de processar imagens 4K em menos de 15ms (>60 FPS).
-- **Offline-First:** Funciona sem internet. Ideal para drones e dispositivos de campo.
-- **Python Bindings:** Utilize toda a velocidade do C++ diretamente no seu script Python via `pybind11`.
-- **API REST Pronta:** Inclui um wrapper FastAPI para integração imediata com aplicativos mobile e web.
-- **Calibração Brasileira:** Perfis pré-configurados para as variedades mais plantadas no Brasil (Italiano, Carmem, Débora e Cereja).
+Este SDK foi desenvolvido em C++ de alta performance para detecção, contagem e estimativa volumétrica de frutos (Tomates e Laranjas) em tempo real. Projetado para funcionar desde o campo até o centro de distribuição.
 
 ---
 
-## 🛠️ Tecnologias Utilizadas
+## 🌟 Principais Funcionalidades
 
-- **C++17:** Core Engine.
-- **OpenCV 4.x:** Processamento de imagem e morfologia matemática.
-- **FastAPI / Uvicorn:** Interface de rede de alta velocidade.
-- **Pybind11:** Ponte entre C++ e Python.
-- **nlohmann/json:** Gerenciamento de perfis de calibração.
-- **Google Benchmark:** Testes de latência nanométrica.
+### 🔴 Motor Multicor (Mixed Maturity)
+Detecta simultaneamente frutos em diferentes estágios de maturação (Verdes, Amarelos e Vermelhos) na mesma imagem. Essencial para colheitas de tomates Longa Vida.
 
----
+### 📦 Inteligência de Logística (Crate-Aware)
+O sistema reconhece recipientes padrão e calibra a escala automaticamente:
+- **Caixas Hortifrúti (56x36):** Estimativa volumétrica de carga cheia.
+- **Bins Industriais (530L):** Cálculo de toneladas para grandes produtores.
+- **Calibração por Objeto:** Usa a largura da caixa como régua absoluta para precisão milimétrica.
 
-## 📦 Estrutura do Projeto
-
-```text
-├── bindings/python/      # Módulo nativo para Python
-├── calibration/profiles/ # Configurações para Italiano, Carmem, Débora, etc.
-├── examples/
-│   ├── rest_wrapper/     # Servidor API FastAPI (Porta 8080)
-│   └── python_script/    # Script para processamento em lote
-├── include/              # API pública do SDK (C/C++)
-├── src/                  # Implementação do motor (Vision & Math)
-└── tests/                # Testes unitários e Benchmarks
-```
+### 🍎 Suporte Multivariedade
+Perfis pré-configurados para:
+- Tomates: Italiano, Carmem (Longa Vida), Débora, Cereja.
+- Citrus: Laranja Pera Rio.
 
 ---
 
-## 🚀 Como Começar
+## 🛠️ Arquitetura Técnica
 
-### 1. Compilar o Core (C++)
-```bash
-mkdir build && cd build
-cmake -DCMAKE_BUILD_TYPE=Release ..
-make -j$(nproc)
-```
-
-### 2. Instalar no Python
-```bash
-# Recomendado usar venv
-python3 -m venv .venv
-source .venv/bin/activate
-cd bindings/python
-pip install .
-```
-
-### 3. Rodar a API REST
-```bash
-cd examples/rest_wrapper
-pip install -r requirements.txt
-python app.py
-```
-Acesse: `http://localhost:8080/docs` para testar a detecção via navegador.
+- **Core:** C++17 com OpenCV 4.x (Performance extrema).
+- **Bindings:** Python via Pybind11 (Facilidade de integração).
+- **API:** REST Wrapper com FastAPI e Uvicorn.
+- **Processamento:** Suporte a Watershed (segmentação de pencas) e Transformada de Distância.
 
 ---
 
-## 📊 Benchmark Real (Exemplo de Performance)
-Rodado em hardware padrão (CPU):
+## 🚀 Como Iniciar
 
-| Resolução | Latência | Performance |
-| :--- | :--- | :--- |
-| **720p** | 9.1 ms | ~110 FPS |
-| **1080p** | 12.0 ms | ~83 FPS |
-| **4K** | 7.4 ms* | ~135 FPS |
-*\*Com auto-resize adaptativo habilitado.*
+1. **Instale as dependências:**
+   ```bash
+   pip install fastapi uvicorn opencv-python numpy
+   ```
+
+2. **Compile e Instale o SDK:**
+   ```bash
+   cd bindings/python
+   pip install .
+   ```
+
+3. **Inicie o Servidor:**
+   ```bash
+   python app.py
+   ```
 
 ---
 
-## 🇧🇷 Variedades Suportadas
-
-O SDK aceita perfis JSON customizáveis. Atualmente suporta nativamente:
-- **Tomate:** Italiano, Carmem, Débora e Cereja.
-- **Laranja:** Pera Rio (Laranja Lima/Pera).
-- **Custom:** Fácil adaptação para Limão e Maçã via JSON.
+## 📘 Documentação Adicional
+- [Manual de Calibração Técnica](MANUAL_CALIBRACAO.md) - Guia para criar novos perfis de frutas.
+- [Exemplos de API](examples/rest_wrapper/) - Como integrar com seu aplicativo móvel.
 
 ---
-
-## 📝 Licença
-Desenvolvido por **Fragatec** para modernizar a agricultura de precisão.
+*Desenvolvido por Fragatec — Tecnologia para o Campo.*
