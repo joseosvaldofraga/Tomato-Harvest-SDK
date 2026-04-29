@@ -36,6 +36,7 @@ Para cada tipo de caixa, informe as dimensões e o volume útil (em litros).
 | :--- | :--- | :--- |
 | **Hortifrúti Padrão** | 56 x 36 x 31 | 49 L |
 | **Caixa de Madeira (K)** | 49 x 35 x 27 | 40 L |
+| **Bin Plástico Padrão** | 121 x 101 x 75 | 530 L |
 
 ---
 

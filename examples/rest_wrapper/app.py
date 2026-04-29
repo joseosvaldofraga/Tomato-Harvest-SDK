@@ -57,12 +57,15 @@ async def analyze_image(variety: str = "carmem", crate_type: str = "none", file:
     """
     current_sdk = get_sdk(variety)
     
-    # Mapeamento de caixas padrão
+    # Mapeamento de caixas e recipientes padrão
     crate_width = 0.0
     crate_vol = 0.0
     if crate_type == "standard_56x36":
         crate_width = 56.0
-        crate_vol = 49.0 # Volume útil em litros
+        crate_vol = 49.0 # Caixa Hortifrúti Comum
+    elif crate_type == "standard_bin_530L":
+        crate_width = 121.0 # Largura padrão do Bin plástico
+        crate_vol = 530.0   # Volume útil em litros (aprox. 450-500kg de tomate)
     
     try:
         contents = await file.read()
